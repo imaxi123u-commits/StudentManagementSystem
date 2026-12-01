@@ -1,11 +1,15 @@
-
+import os
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import or_
 
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = "student-management-secret"
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///students.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///students.db"
+)
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
@@ -54,11 +58,11 @@ def index():
     
     if search_query:
         students = Student.query.filter(
-        db.or_(
-            Student.name.ilike(f"%{search_query}%"),
-            Student.email.ilike(f"%{search_query}%"),
-            Student.department.ilike(f"%{search_query}%")
-        )
+       or_(
+       Student.name.ilike(f"%{search_query}%"),
+       Student.email.ilike(f"%{search_query}%"),
+       Student.department.ilike(f"%{search_query}%")
+     )
     ).order_by(Student.id).all()
     else:
      students = Student.query.order_by(Student.id).all()
