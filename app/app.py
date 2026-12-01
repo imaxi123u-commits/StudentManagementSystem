@@ -50,8 +50,22 @@ def index():
         flash("Student added successfully!", "success")
         return redirect(url_for("index"))
 
-    students = Student.query.order_by(Student.id).all()
-    return render_template("index.html", students=students)
+    search_query = request.args.get("search", "").strip()
+    
+    if search_query:
+        students = Student.query.filter(
+        db.or_(
+            Student.name.ilike(f"%{search_query}%"),
+            Student.email.ilike(f"%{search_query}%"),
+            Student.department.ilike(f"%{search_query}%")
+        )
+    ).order_by(Student.id).all()
+    else:
+     students = Student.query.order_by(Student.id).all()
+    return render_template(
+    "index.html",
+    students=students,
+    search_query=search_query)
 
 
 # Update student
