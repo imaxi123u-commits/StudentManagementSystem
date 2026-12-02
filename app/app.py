@@ -1,11 +1,15 @@
-
+import os
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import or_
 
 app = Flask(__name__)
 
 app.config["SECRET_KEY"] = "student-management-secret"
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///students.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///students.db"
+)
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
@@ -50,8 +54,22 @@ def index():
         flash("Student added successfully!", "success")
         return redirect(url_for("index"))
 
-    students = Student.query.order_by(Student.id).all()
-    return render_template("index.html", students=students)
+    search_query = request.args.get("search", "").strip()
+    
+    if search_query:
+        students = Student.query.filter(
+       or_(
+       Student.name.ilike(f"%{search_query}%"),
+       Student.email.ilike(f"%{search_query}%"),
+       Student.department.ilike(f"%{search_query}%")
+     )
+    ).order_by(Student.id).all()
+    else:
+     students = Student.query.order_by(Student.id).all()
+    return render_template(
+    "index.html",
+    students=students,
+    search_query=search_query)
 
 
 # Update student
